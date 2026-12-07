@@ -7,6 +7,7 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
 import { SubscriptionPlansModule } from './subscription-plans/subscription-plans.module';
+import { TenantSubscriptionsModule } from './tenant-subscriptions/tenant-subscriptions.module';
 
 
 @Module({
@@ -17,6 +18,7 @@ import { SubscriptionPlansModule } from './subscription-plans/subscription-plans
     UsersModule,
     RolesModule,
     SubscriptionPlansModule,
+    TenantSubscriptionsModule,
     
   ],
   controllers: [AppController],
