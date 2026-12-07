@@ -1,7 +1,7 @@
-
 import {
   Injectable,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { DatabaseService } from '../database/database.service';
@@ -14,6 +14,16 @@ interface CreateOrganizationInput {
   currency?: string;
   status?: string;
   planId?: string;
+}
+
+interface UpdateOrganizationInput {
+  organizationName?: string;
+  industry?: string;
+  country?: string;
+  timezone?: string;
+  currency?: string;
+  status?: string;
+  planId?: string | null;
 }
 
 @Injectable()
@@ -95,6 +105,104 @@ export class OrganizationsService {
 
     return {
       message: 'Organization created successfully',
+      organization: result.rows[0],
+    };
+  }
+
+  async update(
+    id: string,
+    input: UpdateOrganizationInput,
+  ) {
+    if (
+      input.organizationName !== undefined &&
+      !input.organizationName.trim()
+    ) {
+      throw new BadRequestException(
+        'Organization name cannot be empty',
+      );
+    }
+
+    if (
+      input.status !== undefined &&
+      !['active', 'suspended', 'inactive'].includes(input.status)
+    ) {
+      throw new BadRequestException(
+        'Status must be active, suspended, or inactive',
+      );
+    }
+
+    if (input.planId) {
+      const plan = await this.databaseService.getPool().query(
+        `SELECT id FROM public.subscription_plans WHERE id = $1`,
+        [input.planId],
+      );
+
+      if (plan.rowCount === 0) {
+        throw new BadRequestException('Invalid subscription plan');
+      }
+    }
+
+    const fields: string[] = [];
+    const values: any[] = [];
+
+    const addField = (column: string, value: any) => {
+      values.push(value);
+      fields.push(`${column} = $${values.length}`);
+    };
+
+    if (input.organizationName !== undefined) {
+      addField('organization_name', input.organizationName.trim());
+    }
+
+    if (input.industry !== undefined) {
+      addField('industry', input.industry);
+    }
+
+    if (input.country !== undefined) {
+      addField('country', input.country);
+    }
+
+    if (input.timezone !== undefined) {
+      addField('timezone', input.timezone);
+    }
+
+    if (input.currency !== undefined) {
+      addField('currency', input.currency);
+    }
+
+    if (input.status !== undefined) {
+      addField('status', input.status);
+    }
+
+    if (input.planId !== undefined) {
+      addField('plan_id', input.planId);
+    }
+
+    if (fields.length === 0) {
+      throw new BadRequestException(
+        'Provide at least one field to update',
+      );
+    }
+
+    fields.push('updated_at = NOW()');
+    values.push(id);
+
+    const result = await this.databaseService.getPool().query(
+      `
+      UPDATE public.tenants
+      SET ${fields.join(', ')}
+      WHERE id = $${values.length}
+      RETURNING *
+      `,
+      values,
+    );
+
+    if (result.rowCount === 0) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    return {
+      message: 'Organization updated successfully',
       organization: result.rows[0],
     };
   }
