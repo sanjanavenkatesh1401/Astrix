@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/database.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
+import { SubscriptionPlansModule } from './subscription-plans/subscription-plans.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { RolesModule } from './roles/roles.module';
     OrganizationsModule,
     UsersModule,
     RolesModule,
+    SubscriptionPlansModule,
   ],
   controllers: [AppController],
   providers: [AppService],
