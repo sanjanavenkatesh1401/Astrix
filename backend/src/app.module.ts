@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
 import { SubscriptionPlansModule } from './subscription-plans/subscription-plans.module';
 
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -16,6 +17,7 @@ import { SubscriptionPlansModule } from './subscription-plans/subscription-plans
     UsersModule,
     RolesModule,
     SubscriptionPlansModule,
+    
   ],
   controllers: [AppController],
   providers: [AppService],
