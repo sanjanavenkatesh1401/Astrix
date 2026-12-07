@@ -13,17 +13,17 @@ import { SubscriptionPlansService } from './subscription-plans.service';
 @Controller('subscription-plans')
 export class SubscriptionPlansController {
   constructor(
-    private readonly plansService: SubscriptionPlansService,
+    private readonly subscriptionPlansService: SubscriptionPlansService,
   ) {}
 
   @Get()
   findAll() {
-    return this.plansService.findAll();
+    return this.subscriptionPlansService.findAll();
   }
 
   @Post()
   create(@Body() body: any) {
-    return this.plansService.create(body);
+    return this.subscriptionPlansService.create(body);
   }
 
   @Put(':id')
@@ -35,11 +35,9 @@ export class SubscriptionPlansController {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     if (!uuidPattern.test(id)) {
-      throw new BadRequestException(
-        'Invalid subscription plan ID',
-      );
+      throw new BadRequestException('Invalid subscription plan ID');
     }
 
-    return this.plansService.update(id, body);
+    return this.subscriptionPlansService.update(id, body);
   }
 }
