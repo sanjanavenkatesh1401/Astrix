@@ -7,9 +7,9 @@ import { DatabaseService } from '../database/database.service';
 
 interface PlanInput {
   planName: string;
-  assetLimit?: number;
-  userLimit?: number;
-  storageLimit?: number;
+  assetLimit?: number | null;
+  userLimit?: number | null;
+  storageLimit?: number | null;
   features?: Record<string, any>;
 }
 
@@ -137,21 +137,22 @@ export class SubscriptionPlansService {
   }
 
   private validateLimits(input: Partial<PlanInput>) {
-    const limits = [
-      input.assetLimit,
-      input.userLimit,
-      input.storageLimit,
-    ];
+  const limits = [
+    input.assetLimit,
+    input.userLimit,
+    input.storageLimit,
+  ];
 
-    for (const limit of limits) {
-      if (
-        limit !== undefined &&
-        (!Number.isInteger(limit) || limit < 0)
-      ) {
-        throw new BadRequestException(
-          'Plan limits must be non-negative whole numbers',
-        );
-      }
+  for (const limit of limits) {
+    if (
+      limit !== undefined &&
+      limit !== null &&
+      (!Number.isInteger(limit) || limit < 0)
+    ) {
+      throw new BadRequestException(
+        'Plan limits must be non-negative whole numbers or null',
+      );
     }
   }
+}
 }
