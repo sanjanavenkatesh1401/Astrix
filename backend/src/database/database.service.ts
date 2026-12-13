@@ -3,9 +3,10 @@ import {
   Injectable,
   OnModuleInit,
   OnModuleDestroy,
+  BadRequestException,
 } from '@nestjs/common';
 
-import { Pool } from 'pg';
+import { Pool, PoolClient } from 'pg';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -35,6 +36,40 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
     console.log('DATABASE CONNECTION CHECK:', result.rows[0]);
     console.log('PostgreSQL connected successfully!');
+  }
+
+  async withTenantContext<T>(
+    tenantId: string,
+    callback: (client: PoolClient) => Promise<T>,
+  ): Promise<T> {
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (!tenantId || !uuidPattern.test(tenantId)) {
+      throw new BadRequestException('A valid tenant ID is required.');
+    }
+
+    const client = await this.pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      await client.query(
+        `SELECT set_config('app.current_tenant_id', $1, true)`,
+        [tenantId],
+      );
+
+      const result = await callback(client);
+
+      await client.query('COMMIT');
+
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async onModuleDestroy() {
