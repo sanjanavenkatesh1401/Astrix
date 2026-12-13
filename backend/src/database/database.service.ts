@@ -4,6 +4,7 @@ import {
   OnModuleInit,
   OnModuleDestroy,
 } from '@nestjs/common';
+
 import { Pool } from 'pg';
 import { ConfigService } from '@nestjs/config';
 
@@ -13,11 +14,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
   constructor(private configService: ConfigService) {
     this.pool = new Pool({
-      host: '::1',
-      port: 5432,
-      user: 'postgres',
+      host: this.configService.get<string>('DB_HOST'),
+      port: Number(this.configService.get<string>('DB_PORT')),
+      user: this.configService.get<string>('DB_USER'),
       password: this.configService.get<string>('DB_PASSWORD'),
-      database: 'asset_management_db',
+      database: this.configService.get<string>('DB_NAME'),
     });
   }
 
@@ -25,11 +26,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     const result = await this.pool.query(`
       SELECT
         current_database() AS database_name,
-        (SELECT oid FROM pg_database
-         WHERE datname = current_database()) AS database_oid,
+        current_user AS database_user,
         (SELECT COUNT(*)
          FROM information_schema.tables
-         WHERE table_schema = 'public') AS total_tables
+         WHERE table_schema = 'public'
+           AND table_type = 'BASE TABLE') AS total_tables
     `);
 
     console.log('DATABASE CONNECTION CHECK:', result.rows[0]);
