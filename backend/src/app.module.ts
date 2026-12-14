@@ -8,7 +8,7 @@ import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
 import { SubscriptionPlansModule } from './subscription-plans/subscription-plans.module';
 import { TenantSubscriptionsModule } from './tenant-subscriptions/tenant-subscriptions.module';
-
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -19,6 +19,7 @@ import { TenantSubscriptionsModule } from './tenant-subscriptions/tenant-subscri
     RolesModule,
     SubscriptionPlansModule,
     TenantSubscriptionsModule,
+    AuthModule,
     
   ],
   controllers: [AppController],
