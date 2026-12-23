@@ -1,6 +1,6 @@
 -- M08: Asset Risk Management
 
-CREATE TABLE asset_risks (
+CREATE TABLE IF NOT EXISTS asset_risks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     asset_id UUID NOT NULL REFERENCES assets(id),
@@ -21,7 +21,7 @@ CREATE TABLE asset_risks (
 
 -- Map assets to security framework controls
 
-CREATE TABLE asset_control_mappings (
+CREATE TABLE IF NOT EXISTS asset_control_mappings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     asset_id UUID NOT NULL REFERENCES assets(id),

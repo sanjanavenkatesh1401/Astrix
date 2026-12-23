@@ -2,7 +2,7 @@
 -- M13: Asset Disposal and Decommissioning
 
 -- 1. Asset Disposal Records
-CREATE TABLE asset_disposals (
+CREATE TABLE IF NOT EXISTS asset_disposals (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     asset_id UUID NOT NULL REFERENCES assets(id),
@@ -49,7 +49,7 @@ CREATE TABLE asset_disposals (
 );
 
 -- 2. Disposal Evidence Records
-CREATE TABLE asset_disposal_evidence (
+CREATE TABLE IF NOT EXISTS asset_disposal_evidence (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     disposal_id UUID NOT NULL REFERENCES asset_disposals(id),
@@ -73,17 +73,17 @@ CREATE TABLE asset_disposal_evidence (
 );
 
 -- Indexes for faster searches
-CREATE INDEX idx_asset_disposals_tenant
+CREATE INDEX IF NOT EXISTS idx_asset_disposals_tenant
 ON asset_disposals(tenant_id);
 
-CREATE INDEX idx_asset_disposals_asset
+CREATE INDEX IF NOT EXISTS idx_asset_disposals_asset
 ON asset_disposals(asset_id);
 
-CREATE INDEX idx_asset_disposals_status
+CREATE INDEX IF NOT EXISTS idx_asset_disposals_status
 ON asset_disposals(approval_status, final_asset_status);
 
-CREATE INDEX idx_disposal_evidence_tenant
+CREATE INDEX IF NOT EXISTS idx_disposal_evidence_tenant
 ON asset_disposal_evidence(tenant_id);
 
-CREATE INDEX idx_disposal_evidence_disposal
+CREATE INDEX IF NOT EXISTS idx_disposal_evidence_disposal
 ON asset_disposal_evidence(disposal_id);

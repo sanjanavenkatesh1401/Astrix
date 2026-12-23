@@ -2,7 +2,7 @@
 -- M14: Integrations and Asset Discovery
 
 -- 1. Integration Configurations
-CREATE TABLE integration_configs (
+CREATE TABLE IF NOT EXISTS integration_configs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     provider VARCHAR(100) NOT NULL
@@ -32,7 +32,7 @@ CREATE TABLE integration_configs (
 );
 
 -- 2. Integration Synchronization Logs
-CREATE TABLE integration_sync_logs (
+CREATE TABLE IF NOT EXISTS integration_sync_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     integration_id UUID NOT NULL REFERENCES integration_configs(id),
@@ -58,7 +58,7 @@ CREATE TABLE integration_sync_logs (
 );
 
 -- 3. External Asset Records
-CREATE TABLE external_asset_records (
+CREATE TABLE IF NOT EXISTS external_asset_records (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     provider VARCHAR(100) NOT NULL,
@@ -91,20 +91,20 @@ CREATE TABLE external_asset_records (
 );
 
 -- Indexes for faster searches
-CREATE INDEX idx_integration_configs_tenant
+CREATE INDEX IF NOT EXISTS idx_integration_configs_tenant
 ON integration_configs(tenant_id);
 
-CREATE INDEX idx_integration_sync_logs_integration
+CREATE INDEX IF NOT EXISTS idx_integration_sync_logs_integration
 ON integration_sync_logs(integration_id);
 
-CREATE INDEX idx_integration_sync_logs_status
+CREATE INDEX IF NOT EXISTS idx_integration_sync_logs_status
 ON integration_sync_logs(status);
 
-CREATE INDEX idx_external_asset_records_tenant
+CREATE INDEX IF NOT EXISTS idx_external_asset_records_tenant
 ON external_asset_records(tenant_id);
 
-CREATE INDEX idx_external_asset_records_asset
+CREATE INDEX IF NOT EXISTS idx_external_asset_records_asset
 ON external_asset_records(asset_id);
 
-CREATE INDEX idx_external_asset_records_reconciliation
+CREATE INDEX IF NOT EXISTS idx_external_asset_records_reconciliation
 ON external_asset_records(reconciliation_status);

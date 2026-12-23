@@ -2,7 +2,7 @@
 
 -- 1. Verification Campaigns
 
-CREATE TABLE verification_campaigns (
+CREATE TABLE IF NOT EXISTS verification_campaigns (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     campaign_name VARCHAR(200) NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE verification_campaigns (
 
 -- 2. Verification Assignments
 
-CREATE TABLE verification_assignments (
+CREATE TABLE IF NOT EXISTS verification_assignments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     campaign_id UUID NOT NULL REFERENCES verification_campaigns(id),
@@ -28,7 +28,7 @@ CREATE TABLE verification_assignments (
 
 -- 3. Verification Records
 
-CREATE TABLE verification_records (
+CREATE TABLE IF NOT EXISTS verification_records (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     campaign_id UUID NOT NULL REFERENCES verification_campaigns(id),
@@ -56,7 +56,7 @@ CREATE TABLE verification_records (
 
 -- 4. Verification Discrepancies
 
-CREATE TABLE verification_discrepancies (
+CREATE TABLE IF NOT EXISTS verification_discrepancies (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     verification_record_id UUID NOT NULL

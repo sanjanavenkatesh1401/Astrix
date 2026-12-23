@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 
 import { DatabaseService } from '../database/database.service';
+import { writeAudit } from '../common/db-helpers';
 
 interface CreateSubscriptionInput {
   tenantId: string;
@@ -21,20 +22,25 @@ interface UpdateSubscriptionInput {
   status?: string;
 }
 
+const SUBSCRIPTION_STATUSES = ['active', 'suspended', 'expired', 'cancelled'];
+
 @Injectable()
 export class TenantSubscriptionsService {
-  constructor(
-    private readonly databaseService: DatabaseService,
-  ) {}
+  constructor(private readonly databaseService: DatabaseService) {}
 
-  async findAll() {
-    const result = await this.databaseService.getPool().query(`
+  async findAll(tenantId: string) {
+    const result = await this.databaseService.getPool().query(
+      `
       SELECT
         ts.id,
         ts.tenant_id,
         t.organization_name,
         ts.plan_id,
         sp.plan_name,
+        sp.asset_limit,
+        sp.user_limit,
+        sp.storage_limit,
+        sp.features,
         ts.start_date,
         ts.end_date,
         ts.status
@@ -43,13 +49,16 @@ export class TenantSubscriptionsService {
         ON t.id = ts.tenant_id
       INNER JOIN public.subscription_plans sp
         ON sp.id = ts.plan_id
-      ORDER BY ts.start_date DESC
-    `);
+      WHERE ts.tenant_id = $1
+      ORDER BY ts.start_date DESC, ts.id
+      `,
+      [tenantId],
+    );
 
     return result.rows;
   }
 
-  async create(input: CreateSubscriptionInput) {
+  async create(input: CreateSubscriptionInput, actorId?: string) {
     if (!input.tenantId || !input.planId) {
       throw new BadRequestException(
         'Organization ID and subscription plan ID are required',
@@ -81,8 +90,18 @@ export class TenantSubscriptionsService {
 
       const status = input.status ?? 'active';
 
-      if (!['active', 'suspended', 'expired', 'cancelled'].includes(status)) {
+      if (!SUBSCRIPTION_STATUSES.includes(status)) {
         throw new BadRequestException('Invalid subscription status');
+      }
+
+      if (
+        input.startDate &&
+        input.endDate &&
+        new Date(input.endDate) < new Date(input.startDate)
+      ) {
+        throw new BadRequestException(
+          'End date cannot be earlier than start date',
+        );
       }
 
       const subscription = await client.query(
@@ -112,6 +131,15 @@ export class TenantSubscriptionsService {
         ],
       );
 
+      if (status === 'active') {
+        await client.query(
+          `UPDATE public.tenant_subscriptions
+           SET status = 'cancelled'
+           WHERE tenant_id = $1 AND id <> $2 AND status = 'active'`,
+          [input.tenantId, subscription.rows[0].id],
+        );
+      }
+
       await client.query(
         `
         UPDATE public.tenants
@@ -121,6 +149,15 @@ export class TenantSubscriptionsService {
         `,
         [input.planId, input.tenantId],
       );
+
+      await writeAudit(client, {
+        tenantId: input.tenantId,
+        userId: actorId ?? null,
+        module: 'subscriptions',
+        action: 'create',
+        recordId: subscription.rows[0].id,
+        newValues: subscription.rows[0],
+      });
 
       await client.query('COMMIT');
 
@@ -138,7 +175,9 @@ export class TenantSubscriptionsService {
 
   async update(
     id: string,
+    tenantId: string,
     input: UpdateSubscriptionInput,
+    actorId?: string,
   ) {
     const client = await this.databaseService.getPool().connect();
 
@@ -147,11 +186,11 @@ export class TenantSubscriptionsService {
 
       const existing = await client.query(
         `
-        SELECT id, tenant_id, plan_id
+        SELECT id, tenant_id, plan_id, start_date, end_date, status
         FROM public.tenant_subscriptions
-        WHERE id = $1
+        WHERE id = $1 AND tenant_id = $2
         `,
-        [id],
+        [id, tenantId],
       );
 
       if (existing.rowCount === 0) {
@@ -173,17 +212,17 @@ export class TenantSubscriptionsService {
 
       if (
         input.status !== undefined &&
-        !['active', 'suspended', 'expired', 'cancelled'].includes(input.status)
+        !SUBSCRIPTION_STATUSES.includes(input.status)
       ) {
         throw new BadRequestException('Invalid subscription status');
       }
 
-      if (input.startDate !== undefined && input.endDate !== undefined) {
-        if (new Date(input.endDate) < new Date(input.startDate)) {
-          throw new BadRequestException(
-            'End date cannot be earlier than start date',
-          );
-        }
+      const nextStart = input.startDate ?? current.start_date;
+      const nextEnd = input.endDate ?? current.end_date;
+      if (nextStart && nextEnd && new Date(nextEnd) < new Date(nextStart)) {
+        throw new BadRequestException(
+          'End date cannot be earlier than start date',
+        );
       }
 
       const fields: string[] = [];
@@ -194,39 +233,35 @@ export class TenantSubscriptionsService {
         fields.push(`${column} = $${values.length}`);
       };
 
-      if (input.planId !== undefined) {
-        addField('plan_id', input.planId);
-      }
-
-      if (input.startDate !== undefined) {
-        addField('start_date', input.startDate);
-      }
-
-      if (input.endDate !== undefined) {
-        addField('end_date', input.endDate);
-      }
-
-      if (input.status !== undefined) {
-        addField('status', input.status);
-      }
+      if (input.planId !== undefined) addField('plan_id', input.planId);
+      if (input.startDate !== undefined) addField('start_date', input.startDate);
+      if (input.endDate !== undefined) addField('end_date', input.endDate);
+      if (input.status !== undefined) addField('status', input.status);
 
       if (fields.length === 0) {
-        throw new BadRequestException(
-          'Provide at least one field to update',
-        );
+        throw new BadRequestException('Provide at least one field to update');
       }
 
-      values.push(id);
+      values.push(id, tenantId);
 
       const updated = await client.query(
         `
         UPDATE public.tenant_subscriptions
         SET ${fields.join(', ')}
-        WHERE id = $${values.length}
+        WHERE id = $${values.length - 1} AND tenant_id = $${values.length}
         RETURNING *
         `,
         values,
       );
+
+      if (input.status === 'active') {
+        await client.query(
+          `UPDATE public.tenant_subscriptions
+           SET status = 'cancelled'
+           WHERE tenant_id = $1 AND id <> $2 AND status = 'active'`,
+          [tenantId, id],
+        );
+      }
 
       if (input.planId !== undefined) {
         await client.query(
@@ -239,6 +274,16 @@ export class TenantSubscriptionsService {
           [input.planId, current.tenant_id],
         );
       }
+
+      await writeAudit(client, {
+        tenantId,
+        userId: actorId ?? null,
+        module: 'subscriptions',
+        action: 'update',
+        recordId: id,
+        oldValues: current,
+        newValues: updated.rows[0],
+      });
 
       await client.query('COMMIT');
 

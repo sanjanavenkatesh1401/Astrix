@@ -1,6 +1,6 @@
 -- M05: Asset Request and Approval
 
-CREATE TABLE asset_requests (
+CREATE TABLE IF NOT EXISTS asset_requests (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     request_number VARCHAR(50) NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE asset_requests (
 
 -- Configurable approval workflows
 
-CREATE TABLE approval_workflows (
+CREATE TABLE IF NOT EXISTS approval_workflows (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     workflow_name VARCHAR(150) NOT NULL,
@@ -34,7 +34,7 @@ CREATE TABLE approval_workflows (
 
 -- Individual approval levels within a workflow
 
-CREATE TABLE approval_workflow_steps (
+CREATE TABLE IF NOT EXISTS approval_workflow_steps (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     workflow_id UUID NOT NULL REFERENCES approval_workflows(id) ON DELETE CASCADE,
     step_number INTEGER NOT NULL,
@@ -47,7 +47,7 @@ CREATE TABLE approval_workflow_steps (
 
 -- Approval process started for a request
 
-CREATE TABLE approval_instances (
+CREATE TABLE IF NOT EXISTS approval_instances (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     request_id UUID NOT NULL REFERENCES asset_requests(id),
@@ -60,7 +60,7 @@ CREATE TABLE approval_instances (
 
 -- History of approval decisions
 
-CREATE TABLE approval_actions (
+CREATE TABLE IF NOT EXISTS approval_actions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     approval_instance_id UUID NOT NULL

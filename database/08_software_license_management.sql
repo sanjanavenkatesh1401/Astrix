@@ -2,7 +2,7 @@
 
 -- 1. Software Inventory
 
-CREATE TABLE software_products (
+CREATE TABLE IF NOT EXISTS software_products (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     software_name VARCHAR(200) NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE software_products (
 
 -- 2. Software License Register
 
-CREATE TABLE software_licenses (
+CREATE TABLE IF NOT EXISTS software_licenses (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     software_id UUID NOT NULL REFERENCES software_products(id),
@@ -32,7 +32,7 @@ CREATE TABLE software_licenses (
 
 -- 3. Software License Allocations
 
-CREATE TABLE software_allocations (
+CREATE TABLE IF NOT EXISTS software_allocations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     license_id UUID NOT NULL REFERENCES software_licenses(id),
@@ -44,7 +44,7 @@ CREATE TABLE software_allocations (
 
 -- 4. Software Discovery Records
 
-CREATE TABLE software_discoveries (
+CREATE TABLE IF NOT EXISTS software_discoveries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     software_id UUID NOT NULL REFERENCES software_products(id),
