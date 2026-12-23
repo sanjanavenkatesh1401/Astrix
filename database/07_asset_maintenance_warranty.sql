@@ -2,7 +2,7 @@
 
 -- 1. Asset Maintenance
 
-CREATE TABLE asset_maintenance (
+CREATE TABLE IF NOT EXISTS asset_maintenance (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     asset_id UUID NOT NULL REFERENCES assets(id),
@@ -31,7 +31,7 @@ CREATE TABLE asset_maintenance (
 
 -- 2. Asset Warranty Tracking
 
-CREATE TABLE asset_warranties (
+CREATE TABLE IF NOT EXISTS asset_warranties (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     asset_id UUID NOT NULL REFERENCES assets(id),
@@ -48,7 +48,7 @@ CREATE TABLE asset_warranties (
 
 -- 3. Service Contract Tracking
 
-CREATE TABLE service_contracts (
+CREATE TABLE IF NOT EXISTS service_contracts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     asset_id UUID NOT NULL REFERENCES assets(id),

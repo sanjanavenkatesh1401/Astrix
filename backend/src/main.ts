@@ -1,4 +1,3 @@
-
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
@@ -8,13 +7,14 @@ async function bootstrap() {
 
     const app = await NestFactory.create(AppModule);
 
-    app.enableCors();
+    app.enableCors({ origin: true, credentials: true });
 
-    const port = 3001;
+    const port = Number(process.env.PORT ?? 3001);
+    const host = '0.0.0.0';
 
-    await app.listen(port, '127.0.0.1');
+    await app.listen(port, host);
 
-    console.log(`Astrix backend listening at http://127.0.0.1:${port}`);
+    console.log(`Astrix backend listening at http://${host}:${port}`);
   } catch (error) {
     console.error('BACKEND STARTUP FAILED:', error);
     process.exit(1);

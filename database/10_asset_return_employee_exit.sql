@@ -2,7 +2,7 @@
 -- M12: Asset Return and Employee Exit
 
 -- 1. Employee Exit Records
-CREATE TABLE employee_exit_records (
+CREATE TABLE IF NOT EXISTS employee_exit_records (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     exit_reference VARCHAR(100) NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE employee_exit_records (
 );
 
 -- 2. Asset Returns
-CREATE TABLE asset_returns (
+CREATE TABLE IF NOT EXISTS asset_returns (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     exit_record_id UUID NOT NULL REFERENCES employee_exit_records(id),
@@ -46,17 +46,17 @@ CREATE TABLE asset_returns (
 );
 
 -- Indexes for faster searches
-CREATE INDEX idx_employee_exit_tenant
+CREATE INDEX IF NOT EXISTS idx_employee_exit_tenant
 ON employee_exit_records(tenant_id);
 
-CREATE INDEX idx_employee_exit_employee
+CREATE INDEX IF NOT EXISTS idx_employee_exit_employee
 ON employee_exit_records(employee_id);
 
-CREATE INDEX idx_asset_returns_tenant
+CREATE INDEX IF NOT EXISTS idx_asset_returns_tenant
 ON asset_returns(tenant_id);
 
-CREATE INDEX idx_asset_returns_asset
+CREATE INDEX IF NOT EXISTS idx_asset_returns_asset
 ON asset_returns(asset_id);
 
-CREATE INDEX idx_asset_returns_exit
+CREATE INDEX IF NOT EXISTS idx_asset_returns_exit
 ON asset_returns(exit_record_id);

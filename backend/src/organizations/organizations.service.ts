@@ -28,12 +28,11 @@ interface UpdateOrganizationInput {
 
 @Injectable()
 export class OrganizationsService {
-  constructor(
-    private readonly databaseService: DatabaseService,
-  ) {}
+  constructor(private readonly databaseService: DatabaseService) {}
 
-  async findAll() {
-    const result = await this.databaseService.getPool().query(`
+  async findAll(tenantId?: string) {
+    const result = await this.databaseService.getPool().query(
+      `
       SELECT
         id,
         tenant_code,
@@ -47,17 +46,18 @@ export class OrganizationsService {
         created_at,
         updated_at
       FROM public.tenants
+      WHERE ($1::uuid IS NULL OR id = $1::uuid)
       ORDER BY organization_name ASC
-    `);
+      `,
+      [tenantId ?? null],
+    );
 
     return result.rows;
   }
 
   async create(input: CreateOrganizationInput) {
     if (!input.organizationName?.trim()) {
-      throw new BadRequestException(
-        'Organization name is required',
-      );
+      throw new BadRequestException('Organization name is required');
     }
 
     if (input.planId) {
@@ -109,17 +109,12 @@ export class OrganizationsService {
     };
   }
 
-  async update(
-    id: string,
-    input: UpdateOrganizationInput,
-  ) {
+  async update(id: string, input: UpdateOrganizationInput) {
     if (
       input.organizationName !== undefined &&
       !input.organizationName.trim()
     ) {
-      throw new BadRequestException(
-        'Organization name cannot be empty',
-      );
+      throw new BadRequestException('Organization name cannot be empty');
     }
 
     if (
@@ -153,35 +148,15 @@ export class OrganizationsService {
     if (input.organizationName !== undefined) {
       addField('organization_name', input.organizationName.trim());
     }
-
-    if (input.industry !== undefined) {
-      addField('industry', input.industry);
-    }
-
-    if (input.country !== undefined) {
-      addField('country', input.country);
-    }
-
-    if (input.timezone !== undefined) {
-      addField('timezone', input.timezone);
-    }
-
-    if (input.currency !== undefined) {
-      addField('currency', input.currency);
-    }
-
-    if (input.status !== undefined) {
-      addField('status', input.status);
-    }
-
-    if (input.planId !== undefined) {
-      addField('plan_id', input.planId);
-    }
+    if (input.industry !== undefined) addField('industry', input.industry);
+    if (input.country !== undefined) addField('country', input.country);
+    if (input.timezone !== undefined) addField('timezone', input.timezone);
+    if (input.currency !== undefined) addField('currency', input.currency);
+    if (input.status !== undefined) addField('status', input.status);
+    if (input.planId !== undefined) addField('plan_id', input.planId);
 
     if (fields.length === 0) {
-      throw new BadRequestException(
-        'Provide at least one field to update',
-      );
+      throw new BadRequestException('Provide at least one field to update');
     }
 
     fields.push('updated_at = NOW()');

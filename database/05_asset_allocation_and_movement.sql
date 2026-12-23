@@ -1,6 +1,6 @@
 -- M06: Asset Allocation and Handover
 
-CREATE TABLE asset_assignments (
+CREATE TABLE IF NOT EXISTS asset_assignments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     asset_id UUID NOT NULL REFERENCES assets(id),
@@ -24,7 +24,7 @@ CREATE TABLE asset_assignments (
 
 -- M07: Asset Movement and Transfer
 
-CREATE TABLE asset_movements (
+CREATE TABLE IF NOT EXISTS asset_movements (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
     asset_id UUID NOT NULL REFERENCES assets(id),
