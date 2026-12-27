@@ -21,11 +21,15 @@ import { isUuid } from '../common/db-helpers';
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
 
-  // The Roles & Permissions module belongs only to the Organization Admin.
+  // The Roles & Permissions module belongs only to the administrator role.
   private assertOrganizationAdmin(user: any) {
-    if (!Array.isArray(user?.roles) || !user.roles.includes('Organization Admin')) {
+    const adminRoles = ['Admin / Asset Manager', 'Organization Admin'];
+    if (
+      !Array.isArray(user?.roles) ||
+      !user.roles.some((role: string) => adminRoles.includes(role))
+    ) {
       throw new ForbiddenException(
-        'Only the Organization Admin can manage roles and permissions',
+        'Only the Admin / Asset Manager can manage roles and permissions',
       );
     }
   }

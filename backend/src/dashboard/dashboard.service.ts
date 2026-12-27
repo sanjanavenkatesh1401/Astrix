@@ -171,10 +171,34 @@ export class DashboardService {
         [tenantId],
       );
 
+      const recentAssignments = await pool.query(
+        `
+        SELECT asg.id, asg.allocation_number, asg.allocation_date,
+               asg.expected_return_date, asg.status,
+               a.asset_code, a.asset_name,
+               emp.name AS employee_name,
+               d.name AS department_name
+        FROM public.asset_assignments asg
+        INNER JOIN public.assets a
+          ON a.id = asg.asset_id AND a.tenant_id = asg.tenant_id
+        INNER JOIN public.users emp
+          ON emp.id = asg.employee_id AND emp.tenant_id = asg.tenant_id
+        LEFT JOIN public.departments d
+          ON d.id = asg.department_id AND d.tenant_id = asg.tenant_id
+        WHERE asg.tenant_id = $1 AND asg.status = 'Active'
+        ORDER BY asg.allocation_date DESC, asg.created_at DESC
+        LIMIT 8
+        `,
+        [tenantId],
+      );
+
       response.assetsByStatus = byStatus.rows;
       response.assetsByCategory = byCategory.rows;
       if (user.permissions.includes('audit_logs.read')) {
         response.recentAudit = recentAudit.rows;
+      }
+      if (user.permissions.includes('assignments.read')) {
+        response.recentAssignments = recentAssignments.rows;
       }
       response.upcomingWarranties = warranties.rows;
       response.openMaintenance = maintenance.rows;

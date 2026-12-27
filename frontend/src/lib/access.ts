@@ -37,7 +37,7 @@ export const MODULE_LABELS: Record<string, string> = {
   assets: 'Assets',
   assignments: 'Assignments',
   master_data: 'Master Data',
-  users: 'Employees',
+  users: 'User Management',
   roles: 'Roles & Permissions',
   subscriptions: 'Subscription',
   maintenance: 'Maintenance',
@@ -49,6 +49,8 @@ export const MODULE_LABELS: Record<string, string> = {
 export const ROLE_RESPONSIBILITIES: Record<string, string> = {
   'SaaS Super Admin':
     'Manages the overall SaaS platform, customer organizations and subscriptions.',
+  'Admin / Asset Manager':
+    'Manages users, roles, assets, assignments, audit logs and organization settings.',
   'Organization Admin':
     "Manages the organization's users, assets, settings and workflows.",
   'Asset Manager':
@@ -65,6 +67,12 @@ export const ROLE_ACTIONS: Record<string, string[]> = {
   'SaaS Super Admin': [
     'Manage customer organizations',
     'Manage platform subscriptions',
+  ],
+  'Admin / Asset Manager': [
+    'Manage users, roles and permissions',
+    'Create, edit, assign, transfer and retire assets',
+    'Manage asset status, assignments, master data, maintenance and warranties',
+    'View the dashboard and audit logs',
   ],
   'Organization Admin': [
     'Manage employees, roles and permissions',

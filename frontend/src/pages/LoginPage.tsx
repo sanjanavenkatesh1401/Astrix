@@ -67,7 +67,7 @@ export default function LoginPage() {
               />
             </label>
             <label className="block">
-              <span className="label">Email</span>
+              <span className="label">Email or username</span>
               <input
                 className="input"
                 type="email"
@@ -101,14 +101,7 @@ export default function LoginPage() {
                 className="rounded border border-slate-300 bg-white px-2 py-1 hover:bg-slate-100"
                 onClick={() => fill('admin@astrix.local', 'Admin@123')}
               >
-                Admin
-              </button>
-              <button
-                type="button"
-                className="rounded border border-slate-300 bg-white px-2 py-1 hover:bg-slate-100"
-                onClick={() => fill('priya.manager@astrix.local', 'User@123')}
-              >
-                Asset Manager
+                Admin / Asset Manager
               </button>
               <button
                 type="button"

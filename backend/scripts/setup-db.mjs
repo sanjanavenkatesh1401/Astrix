@@ -64,21 +64,9 @@ const ALL_PERMISSIONS = [
 
 const ROLE_DEFINITIONS = [
   {
-    name: 'Organization Admin',
-    description: 'Manages the organization\'s users, assets, settings and workflows.',
+    name: 'Admin / Asset Manager',
+    description: 'Manages users, roles, assets, assignments, audit logs and organization settings.',
     permissions: ALL_PERMISSIONS,
-  },
-  {
-    name: 'Asset Manager',
-    description: 'Manages company assets, asset allocation, transfers and asset records.',
-    permissions: [
-      'dashboard.read', 'assets.read', 'assets.create', 'assets.update', 'assets.delete',
-      'assignments.read', 'assignments.create', 'assignments.return', 'assignments.transfer',
-      'master_data.read', 'master_data.create', 'master_data.update',
-      'maintenance.read', 'maintenance.create', 'maintenance.update',
-      'warranties.read', 'warranties.create', 'warranties.update',
-      'users.read', 'notifications.read',
-    ],
   },
   {
     name: 'Maintenance Technician',
@@ -110,8 +98,8 @@ const ROLE_DEFINITIONS = [
 ];
 
 const SEED_USERS = [
-  { employeeId: 'EMP-001', name: 'Aarav Admin', email: 'admin@astrix.local', password: 'Admin@123', role: 'Organization Admin', department: 'IT', designation: 'System Administrator' },
-  { employeeId: 'EMP-002', name: 'Priya Manager', email: 'priya.manager@astrix.local', password: 'User@123', role: 'Asset Manager', department: 'IT', designation: 'Asset Manager' },
+  { employeeId: 'EMP-001', name: 'Aarav Admin', email: 'admin@astrix.local', password: 'Admin@123', role: 'Admin / Asset Manager', department: 'IT', designation: 'System Administrator' },
+  { employeeId: 'EMP-002', name: 'Priya Manager', email: 'priya.manager@astrix.local', password: 'User@123', role: 'Admin / Asset Manager', department: 'IT', designation: 'Asset Manager' },
   { employeeId: 'EMP-003', name: 'Arjun Technician', email: 'arjun.tech@astrix.local', password: 'User@123', role: 'Maintenance Technician', department: 'IT', designation: 'Maintenance Engineer' },
   { employeeId: 'EMP-004', name: 'Neha Employee', email: 'neha.employee@astrix.local', password: 'User@123', role: 'Department User', department: 'IT', designation: 'IT Support Executive' },
   { employeeId: 'EMP-005', name: 'Vikram Auditor', email: 'vikram.auditor@astrix.local', password: 'User@123', role: 'Auditor', department: 'Finance', designation: 'Internal Auditor' },
@@ -203,9 +191,9 @@ async function seed() {
     for (const u of SEED_USERS) {
       const hash = await bcrypt.hash(u.password, 10);
       const res = await client.query(
-        `INSERT INTO users (tenant_id, employee_id, name, email, department_id, location_id, status, password_hash, designation)
-         VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, $8) RETURNING id`,
-        [tenantId, u.employeeId, u.name, u.email, deptIds[u.department], locIds.HQ, hash, u.designation],
+        `INSERT INTO users (tenant_id, employee_id, name, email, department_id, location_id, status, password_hash, designation, username)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, $8, $9) RETURNING id`,
+        [tenantId, u.employeeId, u.name, u.email, deptIds[u.department], locIds.HQ, hash, u.designation, u.email.split('@')[0]],
       );
       await client.query(
         `INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)`,

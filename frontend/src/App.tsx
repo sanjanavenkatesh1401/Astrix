@@ -42,7 +42,7 @@ function PermissionGate({
     return (
       <Card>
         <Alert kind="error">
-          You do not have permission to open this page. Ask your organization admin for access.
+          You do not have permission to open this page. Ask your Admin / Asset Manager for access.
         </Alert>
       </Card>
     );
@@ -52,11 +52,12 @@ function PermissionGate({
 
 function OrganizationAdminGate({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  if (!user?.roles?.includes('Organization Admin')) {
+  const adminRoles = ['Admin / Asset Manager', 'Organization Admin'];
+  if (!user?.roles?.some((role) => adminRoles.includes(role))) {
     return (
       <Card>
         <Alert kind="error">
-          Only the Organization Admin can open Roles &amp; Permissions. Ask your organization admin for access.
+          Only the Admin / Asset Manager can open Roles &amp; Permissions. Ask your administrator for access.
         </Alert>
       </Card>
     );

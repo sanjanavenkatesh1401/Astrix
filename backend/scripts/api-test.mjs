@@ -81,9 +81,13 @@ assert(employeeAudit.status === 403, 'employee cannot read audit logs (403)', em
 const employeeUsers = await api('/users', { token: employee });
 assert(employeeUsers.status === 403, 'employee cannot list users (403)', employeeUsers.status);
 const managerUsers = await api('/users', { token: manager });
-assert(managerUsers.status === 200, 'asset manager can list users (read)', managerUsers.status);
+assert(managerUsers.status === 200, 'combined admin role can list users', managerUsers.status);
 const managerCreateUser = await api('/users', { method: 'POST', token: manager, body: {} });
-assert(managerCreateUser.status === 403, 'asset manager cannot create users (403)', managerCreateUser.status);
+assert(managerCreateUser.status === 400, 'combined admin role has user create access (validation error 400)', managerCreateUser.status);
+const managerRoles = await api('/roles', { token: manager });
+assert(managerRoles.status === 200, 'combined admin role can list roles', managerRoles.status);
+const managerAudit = await api('/audit-logs', { token: manager });
+assert(managerAudit.status === 200, 'combined admin role can read audit logs', managerAudit.status);
 const auditorAudit = await api('/audit-logs', { token: auditor });
 assert(auditorAudit.status === 200, 'auditor can read audit logs', auditorAudit.status);
 const auditorCreateAsset = await api('/assets', { method: 'POST', token: auditor, body: { assetName: 'X' } });
@@ -163,14 +167,29 @@ const rolesRes = await api('/roles', { token: admin });
 const roleNames = rolesRes.data.map((r) => r.role_name);
 assert(
   rolesRes.status === 200 &&
-    ['Organization Admin', 'Asset Manager', 'Maintenance Technician', 'Department User', 'Auditor'].every((n) =>
+    ['Admin / Asset Manager', 'Maintenance Technician', 'Department User', 'Auditor'].every((n) =>
       roleNames.includes(n),
     ),
-  'five seeded roles exist',
+  'four organization roles exist',
+  roleNames,
+);
+assert(
+  !roleNames.includes('Organization Admin') && !roleNames.includes('Asset Manager'),
+  'legacy admin roles are combined',
   roleNames,
 );
 const deptUserRole = rolesRes.data.find((r) => r.role_name === 'Department User');
+const combinedRole = rolesRes.data.find((r) => r.role_name === 'Admin / Asset Manager');
+assert(
+  combinedRole?.permissions?.some((p) => p.permission_code === 'users.create') &&
+    combinedRole?.permissions?.some((p) => p.permission_code === 'audit_logs.read'),
+  'combined role has user management and audit access',
+  combinedRole?.permissions,
+);
+const allUsersForForm = await api('/users', { token: admin });
+const managerRecord = allUsersForForm.data.find((u) => u.email === 'admin@astrix.local');
 const newUserEmail = `test.user.${suffix}@astrix.local`;
+const newUsername = `test.user.${suffix}`;
 const createdUser = await api('/users', {
   method: 'POST',
   token: admin,
@@ -178,16 +197,93 @@ const createdUser = await api('/users', {
     employeeId: `EMP-${suffix}`,
     name: `Test User ${suffix}`,
     email: newUserEmail,
+    username: newUsername,
     password: 'Temp@123',
+    confirmPassword: 'Temp@123',
+    phone: '+91 90000 00000',
+    dateOfBirth: '1995-05-10',
+    profilePhoto: 'https://example.com/photo.png',
+    gender: 'Female',
+    designation: 'QA Analyst',
     departmentId: dept.data.department.id,
     locationId: loc.data.location.id,
+    employeeType: 'Full-time',
+    employmentStatus: 'Active',
+    joiningDate: '2024-01-15',
+    reportingManagerId: managerRecord.id,
+    status: 'active',
+    mustChangePassword: true,
+    accountExpiryDate: '2099-12-31',
     roleIds: [deptUserRole.id],
   },
 });
-assert(createdUser.status === 201 && createdUser.data.user?.id, 'admin creates a user', createdUser);
+assert(createdUser.status === 201 && createdUser.data.user?.id, 'admin creates a detailed user profile', createdUser);
 const newUserId = createdUser.data.user.id;
+assert(createdUser.data.user.phone === '+91 90000 00000', 'user phone number is saved', createdUser.data.user.phone);
+assert(createdUser.data.user.username === newUsername, 'username is saved', createdUser.data.user.username);
+assert(createdUser.data.user.employee_type === 'Full-time', 'employee type is saved', createdUser.data.user.employee_type);
+assert(createdUser.data.user.must_change_password === true, 'password change required flag is saved', createdUser.data.user.must_change_password);
+assert(
+  String(createdUser.data.user.account_expiry_date).startsWith('2099-12-31'),
+  'account expiry date is saved',
+  createdUser.data.user.account_expiry_date,
+);
+const detailUser = await api(`/users/${newUserId}`, { token: admin });
+assert(
+  detailUser.status === 200 &&
+    detailUser.data.designation === 'QA Analyst' &&
+    detailUser.data.employee_type === 'Full-time' &&
+    detailUser.data.reporting_manager_id === managerRecord.id &&
+    Array.isArray(detailUser.data.assignedAssets) &&
+    Array.isArray(detailUser.data.allocationHistory),
+  'user profile detail returns employment and asset information',
+  detailUser,
+);
+assert(createdUser.data.user.roles.some((r) => r.role_name === 'Department User'), 'created user has selected role', createdUser.data.user.roles);
 const newUserLogin = await login('ASTRIX', newUserEmail, 'Temp@123');
 assert(newUserLogin.status === 201 || newUserLogin.status === 200, 'new user can log in', newUserLogin.status);
+const usernameLogin = await login('ASTRIX', newUsername, 'Temp@123');
+assert(usernameLogin.status === 201 || usernameLogin.status === 200, 'new user can log in with username', usernameLogin.status);
+
+const duplicateEmail = await api('/users', {
+  method: 'POST',
+  token: admin,
+  body: {
+    employeeId: `EMP-DUP-${suffix}`,
+    name: 'Duplicate Email',
+    email: newUserEmail,
+    password: 'Temp@123',
+    roleIds: [deptUserRole.id],
+  },
+});
+assert(duplicateEmail.status === 400, 'duplicate email is rejected', duplicateEmail);
+const duplicateEmployeeId = await api('/users', {
+  method: 'POST',
+  token: admin,
+  body: {
+    employeeId: `EMP-${suffix}`,
+    name: 'Duplicate Employee ID',
+    email: `dup.emp.${suffix}@astrix.local`,
+    password: 'Temp@123',
+    roleIds: [deptUserRole.id],
+  },
+});
+assert(duplicateEmployeeId.status === 400, 'duplicate employee ID is rejected', duplicateEmployeeId);
+const autoIdUser = await api('/users', {
+  method: 'POST',
+  token: admin,
+  body: {
+    name: `Auto ID User ${suffix}`,
+    email: `auto.id.${suffix}@astrix.local`,
+    password: 'Temp@123',
+    roleIds: [deptUserRole.id],
+  },
+});
+assert(autoIdUser.status === 201 && /^EMP-\d{4,}$/.test(autoIdUser.data.user.employee_id), 'employee ID is generated when left blank', autoIdUser.data?.user?.employee_id);
+const autoIdUserId = autoIdUser.data?.user?.id;
+if (autoIdUserId) {
+  await api(`/users/${autoIdUserId}`, { method: 'PUT', token: admin, body: { status: 'inactive' } });
+}
 
 const updatedUser = await api(`/users/${newUserId}`, {
   method: 'PUT',
@@ -403,6 +499,8 @@ assert(
 const adminDash = await api('/dashboard', { token: admin });
 assert(adminDash.status === 200 && adminDash.data.scope === 'admin', 'admin dashboard scope', adminDash);
 assert(Array.isArray(adminDash.data.assetsByStatus) && adminDash.data.usage.asset_count >= 3, 'admin dashboard has aggregate data', adminDash.data.usage);
+assert(Array.isArray(adminDash.data.recentAssignments), 'admin dashboard has asset assignment information', adminDash.data);
+assert(Array.isArray(adminDash.data.recentAudit), 'admin dashboard has recent asset activities', adminDash.data);
 const userDash = await api('/dashboard', { token: employee });
 assert(userDash.status === 200 && userDash.data.scope === 'user', 'user dashboard scope', userDash.status);
 assert(Array.isArray(userDash.data.myAssignments), 'user dashboard has personal assignments', userDash.data);

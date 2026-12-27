@@ -165,26 +165,40 @@ assert(
 const rolesAdmin = await api('/roles', { token: admin });
 const roleNames = (rolesAdmin.data ?? []).map((r) => r.role_name);
 assert(
-  ['Organization Admin', 'Asset Manager', 'Department User', 'Maintenance Technician', 'Auditor'].every((n) => roleNames.includes(n)),
-  'separate organization roles are retained',
+  ['Admin / Asset Manager', 'Department User', 'Maintenance Technician', 'Auditor'].every((n) => roleNames.includes(n)),
+  'four organization roles exist',
   roleNames,
 );
+assert(!roleNames.includes('Organization Admin'), 'Organization Admin is combined into Admin / Asset Manager', roleNames);
+assert(!roleNames.includes('Asset Manager'), 'Asset Manager is combined into Admin / Asset Manager', roleNames);
 assert(!roleNames.includes('SaaS Super Admin'), 'SaaS Super Admin is not an organization role', roleNames);
-const roleUpdateDenied = await api('/roles', { method: 'POST', token: manager, body: { roleName: 'Nope' } });
-assert(roleUpdateDenied.status === 403, 'asset manager cannot create roles (403)', roleUpdateDenied.status);
+assert(adminLogin.data?.user?.roles?.includes('Admin / Asset Manager'), 'existing admin account has the combined role', adminLogin.data?.user?.roles);
+assert(managerLogin.data?.user?.roles?.includes('Admin / Asset Manager'), 'existing manager account has the combined role', managerLogin.data?.user?.roles);
+const combinedRole = rolesAdmin.data.find((r) => r.role_name === 'Admin / Asset Manager');
+for (const code of ['users.create', 'users.update', 'assets.create', 'assets.update', 'assignments.create', 'assignments.transfer', 'dashboard.read', 'audit_logs.read']) {
+  assert(
+    combinedRole?.permissions?.some((p) => p.permission_code === code),
+    `combined role has ${code}`,
+    combinedRole?.permissions?.map((p) => p.permission_code),
+  );
+}
+const roleCreateByManager = await api('/roles', { method: 'POST', token: manager, body: {} });
+assert(roleCreateByManager.status === 400, 'combined role can access role management (validation error 400)', roleCreateByManager.status);
 
-// 5. Asset Manager: asset operations, no admin-only modules.
-assert((await api('/assets', { token: manager })).status === 200, 'manager lists assets');
-assert((await api('/users', { token: manager })).status === 200, 'manager lists employees for assignment');
-assert((await api('/roles', { token: manager })).status === 403, 'manager cannot list roles (403)');
-assert((await api('/roles/people', { token: manager })).status === 403, 'manager cannot view people permissions (403)');
-assert((await api('/audit-logs', { token: manager })).status === 403, 'manager cannot read audit logs (403)');
-assert((await api('/tenant-subscriptions', { token: manager })).status === 403, 'manager cannot read subscriptions (403)');
+// 5. Combined Admin / Asset Manager (Priya account): admin and asset operations.
+assert((await api('/assets', { token: manager })).status === 200, 'combined role lists assets');
+assert((await api('/users', { token: manager })).status === 200, 'combined role lists users');
+assert((await api('/roles', { token: manager })).status === 200, 'combined role lists roles');
+assert((await api('/roles/people', { token: manager })).status === 200, 'combined role views people permissions');
+assert((await api('/audit-logs', { token: manager })).status === 200, 'combined role reads audit logs');
+assert((await api('/tenant-subscriptions', { token: manager })).status === 200, 'combined role reads subscriptions');
 const managerDash = await api('/dashboard', { token: manager });
-assert(managerDash.status === 200, 'manager dashboard works', managerDash.status);
-assert(!managerDash.data.subscription && !managerDash.data.recentAudit, 'manager dashboard hides audit and subscription data', Object.keys(managerDash.data));
+assert(managerDash.status === 200, 'combined role dashboard works', managerDash.status);
+assert(managerDash.data.scope === 'admin', 'combined role dashboard is admin scope', managerDash.data.scope);
+assert(Array.isArray(managerDash.data.recentAudit), 'combined role dashboard shows recent activities', Object.keys(managerDash.data));
+assert(Array.isArray(managerDash.data.recentAssignments), 'combined role dashboard shows asset assignments', Object.keys(managerDash.data));
 const managerCreateUser = await api('/users', { method: 'POST', token: manager, body: {} });
-assert(managerCreateUser.status === 403, 'manager cannot create users (403)', managerCreateUser.status);
+assert(managerCreateUser.status === 400, 'combined role has user creation access (validation error 400)', managerCreateUser.status);
 
 // 6. Maintenance Technician.
 assert((await api('/maintenance', { token: tech })).status === 200, 'technician lists maintenance');
@@ -194,6 +208,7 @@ assert((await api('/roles/people', { token: tech })).status === 403, 'technician
 assert((await api('/users', { token: tech })).status === 403, 'technician cannot list users (403)');
 assert((await api('/audit-logs', { token: tech })).status === 403, 'technician cannot read audit logs (403)');
 assert((await api('/tenant-subscriptions', { token: tech })).status === 403, 'technician cannot read subscriptions (403)');
+assert((await api('/assets', { token: tech })).status === 200, 'technician can view assets');
 
 // 7. Auditor: read-only.
 assert((await api('/audit-logs', { token: auditor })).status === 200, 'auditor reads audit logs');
@@ -249,14 +264,28 @@ assert(revoke.status === 200, 'admin revokes all roles', revoke.status);
 assert((await api('/audit-logs', { token: tempToken })).status === 403, 'revoked employee loses access (403)');
 assert((await api('/dashboard', { token: tempToken })).status === 403, 'revoked employee cannot open dashboard (403)');
 
-// Last active Organization Admin cannot be removed.
-const adminUser = (await api('/users', { token: admin })).data.find((u) => u.email === 'admin@astrix.local');
+// Last active Admin / Asset Manager cannot be removed.
+const usersListForAdminTest = (await api('/users', { token: admin })).data;
+const adminUser = usersListForAdminTest.find((u) => u.email === 'admin@astrix.local');
+const priyaUser = usersListForAdminTest.find((u) => u.email === 'priya.manager@astrix.local');
+const demotePriya = await api(`/users/${priyaUser.id}`, {
+  method: 'PUT',
+  token: admin,
+  body: { roleIds: [deptRole.id] },
+});
+assert(demotePriya.status === 200, 'admin can change another combined-role user to Department User', demotePriya.status);
 const removeLastAdmin = await api(`/users/${adminUser.id}`, {
   method: 'PUT',
   token: admin,
   body: { roleIds: [deptRole.id] },
 });
-assert(removeLastAdmin.status === 400, 'last Organization Admin cannot be demoted', removeLastAdmin.status);
+assert(removeLastAdmin.status === 400, 'last Admin / Asset Manager cannot be demoted', removeLastAdmin.status);
+const restorePriya = await api(`/users/${priyaUser.id}`, {
+  method: 'PUT',
+  token: admin,
+  body: { roleIds: [combinedRole.id] },
+});
+assert(restorePriya.status === 200, 'admin restores Priya to Admin / Asset Manager', restorePriya.status);
 
 const cleanup = await api(`/users/${tempId}`, {
   method: 'PUT',

@@ -35,6 +35,14 @@ export class AuthService {
     }
 
     if (
+      user.account_expiry_date &&
+      new Date(user.account_expiry_date).getTime() <
+        new Date(new Date().toDateString()).getTime()
+    ) {
+      throw new UnauthorizedException('This account has expired');
+    }
+
+    if (
       user.locked_until &&
       new Date(user.locked_until).getTime() > Date.now()
     ) {

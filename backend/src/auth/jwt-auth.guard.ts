@@ -48,6 +48,7 @@ export class JwtAuthGuard implements CanActivate {
         u.name,
         u.email,
         u.status,
+        u.account_expiry_date,
         u.department_id,
         u.designation,
         d.name AS department_name,
@@ -80,7 +81,14 @@ export class JwtAuthGuard implements CanActivate {
 
     const user = result.rows[0];
 
-    if (!user || user.status !== 'active' || user.tenant_status !== 'active') {
+    if (
+      !user ||
+      user.status !== 'active' ||
+      user.tenant_status !== 'active' ||
+      (user.account_expiry_date &&
+        new Date(user.account_expiry_date).getTime() <
+          new Date(new Date().toDateString()).getTime())
+    ) {
       throw new UnauthorizedException('Account is not active');
     }
 

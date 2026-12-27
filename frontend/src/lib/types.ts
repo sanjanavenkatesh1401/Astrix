@@ -23,6 +23,18 @@ export interface User {
   employee_id: string;
   name: string;
   email: string;
+  username?: string | null;
+  phone?: string | null;
+  date_of_birth?: string | null;
+  profile_photo?: string | null;
+  gender?: string | null;
+  employee_type?: string | null;
+  employment_status?: string | null;
+  joining_date?: string | null;
+  reporting_manager_id?: string | null;
+  reporting_manager_name?: string | null;
+  must_change_password?: boolean;
+  account_expiry_date?: string | null;
   department_id: string | null;
   department_name?: string | null;
   location_id: string | null;
@@ -31,6 +43,29 @@ export interface User {
   designation?: string | null;
   last_login_at?: string | null;
   roles: RoleRef[];
+  assignedAssets?: UserAssetAssignment[];
+  allocationHistory?: UserAssetAssignment[];
+  returnStatus?: {
+    activeCount: number;
+    returnedCount: number;
+    lastReturnedDate: string | null;
+    hasActiveAssets: boolean;
+  };
+}
+
+export interface UserAssetAssignment {
+  id: string;
+  allocation_number: string;
+  allocation_date: string;
+  expected_return_date?: string | null;
+  status: string;
+  returned_date?: string | null;
+  return_condition?: string | null;
+  asset_id: string;
+  asset_code?: string;
+  asset_name?: string;
+  asset_status?: string;
+  category_name?: string | null;
 }
 
 export interface PersonAccess {

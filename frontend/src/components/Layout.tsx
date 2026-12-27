@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
 
 interface NavItem {
   to: string;
@@ -14,52 +13,16 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: '▦', permissions: ['dashboard.read'], end: true },
   { to: '/assets', label: 'Assets', icon: '▣', permissions: ['assets.read'] },
-  { to: '/assignments', label: 'Assignments', icon: '⇄', permissions: ['assignments.read'] },
-  { to: '/maintenance', label: 'Maintenance', icon: '⚙', permissions: ['maintenance.read', 'warranties.read'] },
-  { to: '/master-data', label: 'Master Data', icon: '▤', permissions: ['master_data.read'] },
-  { to: '/users', label: 'Users', icon: '◉', permissions: ['users.read'] },
-  { to: '/roles', label: 'Roles', icon: '◆', permissions: ['roles.read'] },
-  { to: '/subscription', label: 'Subscription', icon: '▬', permissions: ['subscriptions.read'] },
-  { to: '/notifications', label: 'Notifications', icon: '◈', permissions: ['notifications.read'] },
+  { to: '/users', label: 'User Management', icon: '◉', permissions: ['users.read'] },
   { to: '/audit-logs', label: 'Audit Logs', icon: '≣', permissions: ['audit_logs.read'] },
 ];
 
 export default function Layout() {
   const { user, logout, canAny } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [unread, setUnread] = useState(0);
 
-  const isAssignmentManager = canAny(
-    'assignments.create',
-    'assignments.transfer',
-    'assignments.return',
-  );
-  const visibleItems = NAV_ITEMS.filter((item) => canAny(...item.permissions)).map((item) => ({
-    ...item,
-    label:
-      item.to === '/assignments' && !isAssignmentManager ? 'My Assignments' : item.label,
-  }));
-
-  useEffect(() => {
-    let active = true;
-    async function loadUnread() {
-      if (!user?.permissions?.includes('notifications.read')) return;
-      try {
-        const data = await api('/notifications');
-        if (active) setUnread(Number(data.unread ?? 0));
-      } catch {
-        // ignore badge errors
-      }
-    }
-    void loadUnread();
-    const timer = window.setInterval(loadUnread, 30000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [user, location.pathname]);
+  const visibleItems = NAV_ITEMS.filter((item) => canAny(...item.permissions));
 
   const handleLogout = () => {
     logout();
@@ -109,11 +72,6 @@ export default function Layout() {
             >
               <span className="w-4 text-center text-base leading-none">{item.icon}</span>
               <span className="flex-1">{item.label}</span>
-              {item.to === '/notifications' && unread > 0 && (
-                <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {unread > 99 ? '99+' : unread}
-                </span>
-              )}
             </NavLink>
           ))}
         </nav>
